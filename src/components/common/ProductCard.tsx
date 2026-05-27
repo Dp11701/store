@@ -1,0 +1,315 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { Product } from '@/types';
+import Badge from '@/components/ui/Badge';
+import { StarRating } from '@/components/ui/Badge';
+import { formatVND } from '@/lib/utils';
+import { useWishlistStore } from '@/store/wishlist';
+import { useCartStore } from '@/store/cart';
+import { cn } from '@/lib/utils';
+
+interface ProductCardProps {
+  product: Product;
+  variant?: 'grid' | 'list' | 'wishlist';
+  /** Timestamp label shown below card (e.g. "Lưu 3 ngày trước") */
+  savedLabel?: string;
+}
+
+// ── List variant ─────────────────────────────────────────────────────────────
+
+function ProductCardList({ product }: Readonly<{ product: Product }>) {
+  const discountPct = product.originalPrice
+    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+    : 0;
+
+  return (
+    <div className="flex gap-4 py-4 border-b border-[var(--tn-border)] items-start">
+      <Link
+        href={`/san-pham/${product.id}`}
+        className="relative w-24 h-32 flex-shrink-0 bg-[var(--tn-accent-soft)] overflow-hidden"
+      >
+        <Image
+          src={product.image}
+          alt={product.title}
+          fill
+          sizes="96px"
+          className="object-cover hover:scale-[1.02] transition-transform duration-slow"
+        />
+        {product.isSale && (
+          <Badge variant="sale" className="absolute top-2 left-2">
+            -{discountPct}%
+          </Badge>
+        )}
+      </Link>
+
+      <div className="flex-1 min-w-0">
+        <p className="text-eyebrow text-[var(--tn-fg-2)] mb-1">{product.collection}</p>
+        <Link
+          href={`/san-pham/${product.id}`}
+          className="font-display italic text-[18px] text-[var(--tn-fg-1)]
+                     hover:text-[var(--tn-primary)] transition-colors leading-snug block mb-2"
+        >
+          {product.title}
+        </Link>
+        <StarRating rating={product.rating} size="sm" />
+        <div className="flex items-baseline gap-2 mt-2">
+          <span className="text-[14px] font-semibold text-[var(--tn-fg-1)]">
+            {formatVND(product.price)}
+          </span>
+          {product.originalPrice && (
+            <span className="text-[13px] text-[var(--tn-fg-3)] line-through">
+              {formatVND(product.originalPrice)}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Grid variant (default) ────────────────────────────────────────────────────
+
+const ProductCard: React.FC<ProductCardProps> = ({
+  product,
+  variant = 'grid',
+  savedLabel,
+}) => {
+  const [isQuickOpen, setIsQuickOpen] = useState(false);
+  const [addedMsg, setAddedMsg] = useState(false);
+  const [selectedColor, setSelectedColor] = useState(product.colors[0]?.name ?? '');
+  const [selectedSize,  setSelectedSize]  = useState(
+    product.sizes.find((s) => s.available)?.size ?? ''
+  );
+
+  const wishlist    = useWishlistStore();
+  const cart        = useCartStore();
+  const isWishlisted = wishlist.hasItem(product.id);
+
+  const discountPct = product.originalPrice
+    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+    : 0;
+
+  // ── Add to cart ──
+  function handleAddToCart(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!selectedSize) { setIsQuickOpen(true); return; }
+    cart.addItem(product, selectedColor, selectedSize, 1);
+    setIsQuickOpen(false);
+    setAddedMsg(true);
+    setTimeout(() => setAddedMsg(false), 1_800);
+  }
+
+  // ── Wishlist toggle ──
+  function handleWishlist(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isWishlisted) wishlist.removeItem(product.id);
+    else wishlist.addItem(product);
+  }
+
+  if (variant === 'list') return <ProductCardList product={product} />;
+
+  return (
+    <article className="group flex flex-col gap-3">
+      {/* ── Image wrapper ── */}
+      <div className="relative aspect-[3/4] bg-[var(--tn-accent-soft)] overflow-hidden">
+        <Link href={`/san-pham/${product.id}`} className="block absolute inset-0">
+          <Image
+            src={product.image}
+            alt={product.title}
+            fill
+            sizes="(max-width: 768px) 50vw, 25vw"
+            className="object-cover transition-transform duration-slow
+                       group-hover:scale-[1.02]"
+          />
+        </Link>
+
+        {/* Badges */}
+        {(product.isSale || product.isNew) && (
+          <div className="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
+            {product.isSale && (
+              <Badge variant="sale">SALE -{discountPct}%</Badge>
+            )}
+            {product.isNew && (
+              <Badge variant="new">MỚI</Badge>
+            )}
+          </div>
+        )}
+
+        {/* Wishlist button */}
+        <button
+          onClick={handleWishlist}
+          aria-label={isWishlisted ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
+          className="absolute top-3 right-3 w-9 h-9 rounded-circle
+                     bg-white/90 hover:bg-white
+                     flex items-center justify-center
+                     transition-all duration-fast"
+        >
+          <svg
+            className={cn('w-4 h-4 transition-colors', isWishlisted
+              ? 'fill-[var(--tn-danger)] text-[var(--tn-danger)]'
+              : 'stroke-[var(--tn-fg-1)] fill-none'
+            )}
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            aria-hidden
+          >
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </button>
+
+        {/* Quick-add bar — CSS slide-up on group-hover, no JS hover state */}
+        {!isQuickOpen && !addedMsg && (
+          <button
+            onClick={handleAddToCart}
+            className="absolute bottom-0 left-0 right-0
+                       bg-[var(--tn-fg-1)] text-white
+                       py-3 text-[11px] font-medium uppercase tracking-[0.18em]
+                       translate-y-full group-hover:translate-y-0
+                       focus-within:translate-y-0
+                       transition-transform duration-[250ms]"
+            aria-label={`Thêm ${product.title} vào giỏ`}
+          >
+            Thêm vào giỏ
+          </button>
+        )}
+
+        {/* "Đã thêm" feedback */}
+        {addedMsg && (
+          <div className="absolute bottom-0 left-0 right-0
+                          bg-[var(--tn-success)] text-white
+                          py-3 text-[11px] font-medium uppercase tracking-[0.18em]
+                          flex items-center justify-center gap-2">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+            </svg>
+            Đã thêm vào giỏ
+          </div>
+        )}
+
+        {/* Size / color quick picker (opens on click) */}
+        {isQuickOpen && (
+          <div className="absolute inset-0 flex flex-col justify-end bg-[var(--tn-fg-1)]/5 backdrop-blur-[2px]">
+            <div className="bg-[var(--tn-bg-surface)] p-4 space-y-3">
+              {/* Colors */}
+              {product.colors.length > 1 && (
+                <div>
+                  <p className="text-[11px] font-medium text-[var(--tn-fg-2)] mb-2 uppercase tracking-[0.1em]">
+                    Màu: {selectedColor}
+                  </p>
+                  <div className="flex gap-2 flex-wrap">
+                    {product.colors.map((c) => (
+                      <button
+                        key={c.code}
+                        onClick={() => setSelectedColor(c.name)}
+                        title={c.name}
+                        style={{ backgroundColor: c.code }}
+                        className={cn(
+                          'w-6 h-6 rounded-circle transition-all duration-fast',
+                          selectedColor === c.name
+                            ? 'ring-2 ring-offset-1 ring-[var(--tn-fg-1)]'
+                            : 'ring-1 ring-[var(--tn-border)]'
+                        )}
+                        aria-label={c.name}
+                        aria-pressed={selectedColor === c.name}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Sizes */}
+              {product.sizes.length > 0 && (
+                <div>
+                  <p className="text-[11px] font-medium text-[var(--tn-fg-2)] mb-2 uppercase tracking-[0.1em]">Size</p>
+                  <div className="grid grid-cols-5 gap-1">
+                    {product.sizes.map((s) => (
+                      <button
+                        key={s.size}
+                        disabled={!s.available}
+                        onClick={() => s.available && setSelectedSize(s.size)}
+                        className={cn(
+                          'py-1.5 text-[12px] border rounded-button transition-all duration-fast',
+                          selectedSize === s.size
+                            ? 'bg-[var(--tn-fg-1)] text-white border-[var(--tn-fg-1)]'
+                            : 'border-[var(--tn-border-strong)] text-[var(--tn-fg-1)] hover:border-[var(--tn-fg-1)]',
+                          !s.available && 'opacity-40 cursor-not-allowed line-through'
+                        )}
+                        aria-label={`Size ${s.size}${!s.available ? ' — hết hàng' : ''}`}
+                        aria-pressed={selectedSize === s.size}
+                      >
+                        {s.size}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="flex gap-2">
+                <button
+                  onClick={handleAddToCart}
+                  className="flex-1 bg-[var(--tn-fg-1)] text-white
+                             py-2.5 text-[11px] font-medium uppercase tracking-[0.14em]
+                             rounded-button transition-opacity hover:opacity-90"
+                >
+                  Thêm vào giỏ
+                </button>
+                <button
+                  onClick={(e) => { e.preventDefault(); setIsQuickOpen(false); }}
+                  className="px-3 border border-[var(--tn-border-strong)] rounded-button
+                             text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)]
+                             transition-colors text-[18px] leading-none"
+                  aria-label="Đóng"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Product info ── */}
+      <div className="flex flex-col gap-1">
+        {/* Collection eyebrow */}
+        <p className="text-eyebrow text-[var(--tn-fg-2)]">
+          {product.collection}
+        </p>
+
+        {/* Title — Cormorant italic 18px weight 500 */}
+        <Link
+          href={`/san-pham/${product.id}`}
+          className="font-display italic text-[18px] font-medium text-[var(--tn-fg-1)]
+                     hover:text-[var(--tn-primary)] transition-colors leading-snug
+                     line-clamp-2"
+        >
+          {product.title}
+        </Link>
+
+        {/* Price row */}
+        <div className="flex items-baseline gap-2 mt-0.5">
+          <span className="text-[14px] font-semibold text-[var(--tn-fg-1)] font-body">
+            {formatVND(product.price)}
+          </span>
+          {product.originalPrice && (
+            <span className="text-[13px] text-[var(--tn-fg-3)] line-through font-body">
+              {formatVND(product.originalPrice)}
+            </span>
+          )}
+        </div>
+
+        {/* Saved label (wishlist page) */}
+        {savedLabel && (
+          <p className="text-[11px] text-[var(--tn-fg-3)] mt-0.5">{savedLabel}</p>
+        )}
+      </div>
+    </article>
+  );
+};
+
+export default ProductCard;

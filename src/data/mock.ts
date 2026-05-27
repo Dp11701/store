@@ -1,0 +1,415 @@
+import { Product, Category, Voucher, Review } from '@/types';
+
+export const CATEGORIES: Category[] = [
+  {
+    id: '1',
+    slug: 'dam-cong-so',
+    name: 'Đầm công sở',
+    count: 132,
+    image: 'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=400&h=500&fit=crop',
+  },
+  {
+    id: '2',
+    slug: 'ao-cong-so',
+    name: 'Áo công sở',
+    count: 98,
+    image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=400&h=500&fit=crop',
+  },
+  {
+    id: '3',
+    slug: 'vest',
+    name: 'Vest',
+    count: 64,
+    image: 'https://images.unsplash.com/photo-1596783074918-c84cb06531ca?w=400&h=500&fit=crop',
+  },
+  {
+    id: '4',
+    slug: 'phu-kien',
+    name: 'Phụ kiện',
+    count: 156,
+    image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=400&h=500&fit=crop',
+  },
+];
+
+export const PRODUCTS: Product[] = [
+  {
+    id: 'pdp-001',
+    sku: 'DNH-AUR-001',
+    title: 'Đầm midi Aurelie',
+    collection: 'Spring 2024 · Bộ sưu tập lụa',
+    price: 2680000,
+    originalPrice: 3350000,
+    rating: 4.9,
+    reviews: 128,
+    sold: 245,
+    image: 'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=500&h=700&fit=crop',
+    images: [
+      'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=500&h=700&fit=crop',
+      'https://images.unsplash.com/photo-1611601322175-ef8ec8c85f01?w=500&h=700&fit=crop',
+      'https://images.unsplash.com/photo-1520975954732-35dd22299614?w=500&h=700&fit=crop',
+      'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=500&h=700&fit=crop',
+    ],
+    colors: [
+      { name: 'Nâu hạt dẻ', code: '#8B6B43' },
+      { name: 'Đen', code: '#1A1A1A' },
+      { name: 'Trắng', code: '#F5F5F5' },
+      { name: 'Xanh than', code: '#2C3E50' },
+    ],
+    sizes: [
+      { size: 'XS', available: true },
+      { size: 'S', available: true },
+      { size: 'M', available: true },
+      { size: 'L', available: true },
+      { size: 'XL', available: false },
+    ],
+    description: 'Đầm midi sang trọng được làm từ lụa tơ tằm cao cấp, phù hợp cho những dịp công sở hoặc dạo phố. Thiết kế cổ điển với những chi tiết tinh tế mang đặc trưng của thương hiệu Thiên Nga.',
+    material: 'Lụa tơ tằm 100%',
+    origin: 'Thiết kế tại Hà Nội, may tại Việt Nam',
+    lining: 'Lót cotton 100%',
+    fit: 'Form suông gọn gàng',
+    modelHeight: '167cm, size M',
+    inStock: true,
+    isSale: true,
+    isNew: false,
+  },
+  {
+    id: 'pdp-002',
+    sku: 'AO-SLK-002',
+    title: 'Áo sơ mi lụa Solange',
+    collection: 'Spring 2024',
+    price: 1290000,
+    originalPrice: 1690000,
+    rating: 4.7,
+    reviews: 89,
+    sold: 167,
+    image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=500&h=700&fit=crop',
+    images: [
+      'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=500&h=700&fit=crop',
+      'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=500&h=700&fit=crop',
+    ],
+    colors: [
+      { name: 'Trắng', code: '#FFFFFF' },
+      { name: 'Hồng nhạt', code: '#F8B4D6' },
+      { name: 'Xanh nhạt', code: '#A8D5E2' },
+    ],
+    sizes: [
+      { size: 'XS', available: true },
+      { size: 'S', available: true },
+      { size: 'M', available: true },
+      { size: 'L', available: true },
+      { size: 'XL', available: true },
+    ],
+    description: 'Áo sơ mi lụa thanh lịch, hoàn hảo cho công sở hoặc dạo phố. Chất liệu mềm mịn, thoáng khí, dễ kết hợp.',
+    material: 'Lụa tơ tằm 100%',
+    origin: 'Thiết kế tại Hà Nội, may tại Việt Nam',
+    fit: 'Form suông nhẹ',
+    modelHeight: '167cm, size S',
+    inStock: true,
+    isSale: true,
+    isNew: true,
+  },
+  {
+    id: 'pdp-003',
+    sku: 'VES-BLZ-003',
+    title: 'Vest dạo phố Margot',
+    collection: 'Collection Chic',
+    price: 2290000,
+    rating: 4.8,
+    reviews: 56,
+    sold: 98,
+    image: 'https://images.unsplash.com/photo-1596783074918-c84cb06531ca?w=500&h=700&fit=crop',
+    images: [
+      'https://images.unsplash.com/photo-1596783074918-c84cb06531ca?w=500&h=700&fit=crop',
+    ],
+    colors: [
+      { name: 'Đen', code: '#1A1A1A' },
+      { name: 'Nâu', code: '#8B6B43' },
+    ],
+    sizes: [
+      { size: 'XS', available: true },
+      { size: 'S', available: true },
+      { size: 'M', available: true },
+      { size: 'L', available: true },
+      { size: 'XL', available: false },
+    ],
+    description: 'Vest dạo phố cơ bản nhưng tinh tế, dễ dàng kết hợp với bất kỳ trang phục nào.',
+    material: 'Cotton linen blend 50/50',
+    origin: 'Thiết kế tại Hà Nội, may tại Việt Nam',
+    fit: 'Form bó nhẹ',
+    modelHeight: '167cm, size M',
+    inStock: true,
+    isSale: false,
+    isNew: true,
+  },
+  {
+    id: 'pdp-004',
+    sku: 'DAM-DBL-004',
+    title: 'Đầm lệch vai Provence',
+    collection: 'Collection Chic',
+    price: 1890000,
+    originalPrice: 2290000,
+    rating: 4.6,
+    reviews: 42,
+    sold: 76,
+    image: 'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=500&h=700&fit=crop',
+    images: [],
+    colors: [
+      { name: 'Trắng', code: '#FFFFFF' },
+      { name: 'Hồng đất', code: '#D4A5A5' },
+    ],
+    sizes: [
+      { size: 'XS', available: true },
+      { size: 'S', available: true },
+      { size: 'M', available: true },
+      { size: 'L', available: true },
+      { size: 'XL', available: true },
+    ],
+    description: 'Đầm lệch vai tinh tế, hoàn hảo cho những dạo phố dạo đêm hoặc sự kiện đặc biệt.',
+    material: 'Cotton 100%',
+    origin: 'Thiết kế tại Hà Nội, may tại Việt Nam',
+    fit: 'Form ôm nhẹ',
+    modelHeight: '167cm, size S',
+    inStock: true,
+    isSale: true,
+    isNew: false,
+  },
+  {
+    id: 'pdp-005',
+    sku: 'AO-KNT-005',
+    title: 'Áo khoác len Emilie',
+    collection: 'Winter 2023',
+    price: 1490000,
+    rating: 4.9,
+    reviews: 103,
+    sold: 189,
+    image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=500&h=700&fit=crop',
+    images: [],
+    colors: [
+      { name: 'Kem', code: '#F5E6D3' },
+      { name: 'Xám', code: '#8B8680' },
+      { name: 'Đen', code: '#1A1A1A' },
+    ],
+    sizes: [
+      { size: 'XS', available: true },
+      { size: 'S', available: true },
+      { size: 'M', available: true },
+      { size: 'L', available: true },
+      { size: 'XL', available: true },
+    ],
+    description: 'Áo khoác len dày dặn, ấm áp và thanh lịch. Phù hợp cho những ngày lạnh.',
+    material: 'Len merino 100%',
+    origin: 'Thiết kế tại Hà Nội, may tại Việt Nam',
+    fit: 'Form bó vừa',
+    modelHeight: '167cm, size S',
+    inStock: true,
+    isSale: false,
+    isNew: false,
+  },
+  {
+    id: 'pdp-006',
+    sku: 'DAM-SLK-006',
+    title: 'Đầm xòe lụa Vivienne',
+    collection: 'Spring 2024',
+    price: 2450000,
+    originalPrice: 3100000,
+    rating: 4.8,
+    reviews: 67,
+    sold: 112,
+    image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=500&h=700&fit=crop',
+    images: [],
+    colors: [
+      { name: 'Hồng đất', code: '#D4A5A5' },
+      { name: 'Xanh sâu', code: '#4F6B3A' },
+    ],
+    sizes: [
+      { size: 'XS', available: false },
+      { size: 'S', available: true },
+      { size: 'M', available: true },
+      { size: 'L', available: true },
+      { size: 'XL', available: false },
+    ],
+    description: 'Đầm xòe lụa với thiết kế thanh lịch, hoàn hảo cho sự kiện đặc biệt.',
+    material: 'Lụa tơ tằm 100%',
+    origin: 'Thiết kế tại Hà Nội, may tại Việt Nam',
+    fit: 'Form xòe nhẹ',
+    modelHeight: '167cm, size M',
+    inStock: true,
+    isSale: true,
+    isNew: false,
+  },
+  {
+    id: 'pdp-007',
+    sku: 'AO-BLZ-007',
+    title: 'Blouse cotton trắng Amélie',
+    collection: 'Essentials',
+    price: 590000,
+    rating: 4.5,
+    reviews: 178,
+    sold: 456,
+    image: 'https://images.unsplash.com/photo-1588117305388-c2631a279f82?w=500&h=700&fit=crop',
+    images: [],
+    colors: [
+      { name: 'Trắng', code: '#FFFFFF' },
+      { name: 'Nâu nhạt', code: '#C9A87E' },
+    ],
+    sizes: [
+      { size: 'XS', available: true },
+      { size: 'S', available: true },
+      { size: 'M', available: true },
+      { size: 'L', available: true },
+      { size: 'XL', available: true },
+    ],
+    description: 'Blouse cotton cơ bản, thoáng khí và dễ kết hợp. Chiếc áo không thể thiếu trong tủ đồ công sở.',
+    material: 'Cotton 100%',
+    origin: 'Thiết kế tại Hà Nội, may tại Việt Nam',
+    fit: 'Form suông vừa',
+    modelHeight: '167cm, size S',
+    inStock: true,
+    isSale: false,
+    isNew: true,
+  },
+  {
+    id: 'pdp-008',
+    sku: 'DAM-PLT-008',
+    title: 'Đầm pleats tay lỡ Ophélie',
+    collection: 'Collection Chic',
+    price: 1690000,
+    rating: 4.7,
+    reviews: 34,
+    sold: 58,
+    image: 'https://images.unsplash.com/photo-1571513722275-4b41940f54b8?w=500&h=700&fit=crop',
+    images: [],
+    colors: [
+      { name: 'Đen', code: '#1A1A1A' },
+      { name: 'Navy', code: '#1A3A52' },
+    ],
+    sizes: [
+      { size: 'XS', available: true },
+      { size: 'S', available: true },
+      { size: 'M', available: true },
+      { size: 'L', available: true },
+      { size: 'XL', available: true },
+    ],
+    description: 'Đầm pleats tay lỡ với thiết kế cô điển và sang trọng.',
+    material: 'Cotton linen 70/30',
+    origin: 'Thiết kế tại Hà Nội, may tại Việt Nam',
+    fit: 'Form bó vừa',
+    modelHeight: '167cm, size M',
+    inStock: true,
+    isSale: false,
+    isNew: false,
+  },
+];
+
+export const VOUCHERS: Voucher[] = [
+  {
+    id: 'v1',
+    code: 'NEWCUSTOMER20',
+    description: 'Giảm 20% cho khách hàng mới',
+    discount: 20,
+    discountType: 'percentage',
+    minPurchase: 500000,
+    maxUses: 1000,
+    usedCount: 342,
+    expiresAt: new Date('2024-12-31'),
+    isActive: true,
+  },
+  {
+    id: 'v2',
+    code: 'SUMMER10',
+    description: 'Giảm 10% cho tất cả đơn hàng',
+    discount: 10,
+    discountType: 'percentage',
+    minPurchase: 1000000,
+    maxUses: 5000,
+    usedCount: 2341,
+    expiresAt: new Date('2024-08-31'),
+    isActive: true,
+  },
+  {
+    id: 'v3',
+    code: 'FREESHIP',
+    description: 'Miễn phí vận chuyển',
+    discount: 0,
+    discountType: 'fixed',
+    minPurchase: 2000000,
+    maxUses: undefined,
+    usedCount: 0,
+    expiresAt: new Date('2024-12-31'),
+    isActive: true,
+  },
+];
+
+export const REVIEWS: Review[] = [
+  {
+    id: 'r1',
+    productId: 'pdp-001',
+    author: 'Phương Linh',
+    rating: 5,
+    title: 'Sản phẩm tuyệt vời',
+    content: 'Chất lượng rất tốt, đúng như mô tả. Giao hàng nhanh chóng, đóng gói đẹp.',
+    size: 'M',
+    color: 'Nâu hạt dẻ',
+    verified: true,
+    helpful: 24,
+    date: new Date('2024-05-10'),
+  },
+  {
+    id: 'r2',
+    productId: 'pdp-001',
+    author: 'Hà Anh',
+    rating: 5,
+    title: 'Siêu hài lòng',
+    content: 'Tuyệt vời! Đầm mình mua rất đẹp và thoải mái. Sẽ mua thêm từ thương hiệu này.',
+    size: 'S',
+    color: 'Đen',
+    verified: true,
+    helpful: 18,
+    date: new Date('2024-05-08'),
+  },
+  {
+    id: 'r3',
+    productId: 'pdp-001',
+    author: 'Minh Anh',
+    rating: 4,
+    title: 'Tốt nhưng hơi hẹp',
+    content: 'Chất vải rất đẹp, nhưng hơi hẹp. Tôi phải size lên. Nhân viên hỗ trợ khách hàng rất tốt.',
+    size: 'L',
+    color: 'Trắng',
+    verified: true,
+    helpful: 12,
+    date: new Date('2024-05-05'),
+  },
+];
+
+// Helper to get product by ID
+export function getProductById(id: string): Product | undefined {
+  return PRODUCTS.find((p) => p.id === id);
+}
+
+// Helper to get products by category
+export function getProductsByCategory(categorySlug: string): Product[] {
+  // For now, return all products with some filtering
+  // In real app, products would have category field
+  if (categorySlug === 'dam-cong-so') {
+    return PRODUCTS.filter((p) => p.title.includes('Đầm'));
+  }
+  if (categorySlug === 'ao-cong-so') {
+    return PRODUCTS.filter((p) => p.title.includes('Áo'));
+  }
+  if (categorySlug === 'vest') {
+    return PRODUCTS.filter((p) => p.title.includes('Vest'));
+  }
+  return PRODUCTS;
+}
+
+// Helper to search products
+export function searchProducts(query: string): Product[] {
+  const q = query.toLowerCase();
+  return PRODUCTS.filter(
+    (p) =>
+      p.title.toLowerCase().includes(q) ||
+      p.description.toLowerCase().includes(q) ||
+      p.collection.toLowerCase().includes(q)
+  );
+}

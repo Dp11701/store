@@ -1,0 +1,369 @@
+'use client';
+
+import React, { Suspense, useState, useMemo, useEffect, useRef } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import ProductCard from '@/components/common/ProductCard';
+import { PRODUCTS } from '@/data/mock';
+import { cn } from '@/lib/utils';
+
+// ── Sort / Filter config ───────────────────────────────────────────────────────
+const SORT_OPTIONS = [
+  { value: 'relevance',   label: 'Liên quan nhất' },
+  { value: 'newest',      label: 'Mới nhất' },
+  { value: 'price-asc',   label: 'Giá: Thấp → Cao' },
+  { value: 'price-desc',  label: 'Giá: Cao → Thấp' },
+  { value: 'rating',      label: 'Đánh giá cao nhất' },
+  { value: 'popular',     label: 'Bán chạy nhất' },
+] as const;
+
+type SortValue = (typeof SORT_OPTIONS)[number]['value'];
+
+const PRICE_RANGES = [
+  { label: 'Tất cả',           min: 0,         max: Infinity },
+  { label: 'Dưới 1.000.000đ',  min: 0,         max: 1_000_000 },
+  { label: '1 – 2 triệu',      min: 1_000_000, max: 2_000_000 },
+  { label: '2 – 3 triệu',      min: 2_000_000, max: 3_000_000 },
+  { label: 'Trên 3 triệu',     min: 3_000_000, max: Infinity },
+] as const;
+
+const FILTER_TAGS = ['Tất cả', 'Sale', 'Mới về', 'Đầm', 'Áo', 'Vest', 'Phụ kiện'];
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function normalise(s: string) {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '');
+}
+
+function highlight(text: string, query: string) {
+  if (!query.trim()) return text;
+  const parts = text.split(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'));
+  return parts.map((part, i) =>
+    part.toLowerCase() === query.toLowerCase()
+      ? <mark key={i} className="bg-[var(--tn-accent-soft)] text-[var(--tn-fg-1)] not-italic">{part}</mark>
+      : part
+  );
+}
+
+// ── Inner component (requires Suspense for useSearchParams) ──────────────────
+function SearchContent() {
+  const searchParams = useSearchParams();
+  const router       = useRouter();
+  const initialQ     = searchParams.get('q') ?? '';
+
+  const [query,      setQuery]      = useState(initialQ);
+  const [inputValue, setInputValue] = useState(initialQ);
+  const [sort,       setSort]       = useState<SortValue>('relevance');
+  const [priceIdx,   setPriceIdx]   = useState(0);
+  const [activeTag,  setActiveTag]  = useState('Tất cả');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Sync URL → local query state
+  useEffect(() => {
+    const q = searchParams.get('q') ?? '';
+    setQuery(q);
+    setInputValue(q);
+  }, [searchParams]);
+
+  // Focus input on mount
+  useEffect(() => { inputRef.current?.focus(); }, []);
+
+  // Push query to URL
+  function submitSearch(value: string) {
+    const q = value.trim();
+    setQuery(q);
+    const params = new URLSearchParams(searchParams.toString());
+    if (q) params.set('q', q); else params.delete('q');
+    router.replace(`/tim-kiem?${params.toString()}`, { scroll: false });
+  }
+
+  // ── Filtered + sorted results ──
+  const results = useMemo(() => {
+    const priceRange = PRICE_RANGES[priceIdx];
+    const normQ      = normalise(query);
+
+    let list = PRODUCTS.filter((p) => {
+      // Text search
+      if (normQ) {
+        const haystack = normalise(`${p.title} ${p.collection} ${p.description}`);
+        if (!haystack.includes(normQ)) return false;
+      }
+
+      // Price
+      if (p.price < priceRange.min || p.price > priceRange.max) return false;
+
+      // Tag filter
+      if (activeTag === 'Sale' && !p.isSale) return false;
+      if (activeTag === 'Mới về' && !p.isNew) return false;
+      if (activeTag === 'Đầm'   && !p.title.toLowerCase().includes('đầm')) return false;
+      if (activeTag === 'Áo'    && !p.title.toLowerCase().includes('áo')) return false;
+      if (activeTag === 'Vest'  && !p.title.toLowerCase().includes('vest') && !p.collection.toLowerCase().includes('vest')) return false;
+      if (activeTag === 'Phụ kiện' && !p.collection.toLowerCase().includes('phụ kiện')) return false;
+
+      return true;
+    });
+
+    // Sort
+    switch (sort) {
+      case 'newest':     list = [...list].sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0)); break;
+      case 'price-asc':  list = [...list].sort((a, b) => a.price - b.price); break;
+      case 'price-desc': list = [...list].sort((a, b) => b.price - a.price); break;
+      case 'rating':     list = [...list].sort((a, b) => b.rating - a.rating); break;
+      case 'popular':    list = [...list].sort((a, b) => b.sold - a.sold); break;
+    }
+
+    return list;
+  }, [query, sort, priceIdx, activeTag]);
+
+  // ── Suggestions (quick results in header) ──
+  const [showSuggest, setShowSuggest] = useState(false);
+  const suggestions = useMemo(() => {
+    if (!inputValue.trim()) return [];
+    const normV = normalise(inputValue.trim());
+    return PRODUCTS.filter((p) =>
+      normalise(p.title).includes(normV)
+    ).slice(0, 5);
+  }, [inputValue]);
+
+  return (
+    <div className="min-h-screen bg-[var(--tn-bg-page)] pb-20 md:pb-0">
+
+      {/* ── Search header ─────────────────────────────────────────────────── */}
+      <div className="bg-[var(--tn-bg-surface)] border-b border-[var(--tn-border)] px-4 md:px-12 pt-8 pb-4">
+        <div className="max-w-2xl mx-auto">
+          {/* Eyebrow */}
+          <p className="text-eyebrow text-[var(--tn-fg-2)] mb-3">TÌM KIẾM</p>
+
+          {/* Big search input */}
+          <div className="relative">
+            <form
+              onSubmit={(e) => { e.preventDefault(); submitSearch(inputValue); setShowSuggest(false); }}
+              role="search"
+            >
+              <div className="flex items-center border border-[var(--tn-border-strong)]
+                              focus-within:border-[var(--tn-fg-1)] transition-colors">
+                <svg
+                  className="w-5 h-5 ml-4 text-[var(--tn-fg-3)] flex-shrink-0"
+                  fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+                    d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <input
+                  ref={inputRef}
+                  type="search"
+                  value={inputValue}
+                  onChange={(e) => { setInputValue(e.target.value); setShowSuggest(true); }}
+                  onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
+                  onFocus={() => setShowSuggest(true)}
+                  placeholder="Tìm đầm, áo, vest…"
+                  aria-label="Tìm kiếm sản phẩm"
+                  className="flex-1 bg-transparent font-display italic text-[22px] md:text-[28px]
+                             px-4 py-4 text-[var(--tn-fg-1)] placeholder:text-[var(--tn-fg-3)]/50
+                             outline-none"
+                />
+                {inputValue && (
+                  <button
+                    type="button"
+                    onClick={() => { setInputValue(''); submitSearch(''); inputRef.current?.focus(); }}
+                    className="mr-2 p-2 text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] transition-colors"
+                    aria-label="Xoá"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="h-full px-5 py-4 bg-[var(--tn-fg-1)] text-white
+                             text-[11px] font-medium uppercase tracking-[0.16em] font-body
+                             flex-shrink-0 hover:opacity-90 transition-opacity"
+                >
+                  Tìm
+                </button>
+              </div>
+            </form>
+
+            {/* Suggestions dropdown */}
+            {showSuggest && suggestions.length > 0 && (
+              <div
+                className="absolute top-full left-0 right-0 z-50
+                           bg-[var(--tn-bg-surface)] border border-[var(--tn-border-strong)] border-t-0
+                           shadow-sm"
+              >
+                {suggestions.map((p) => (
+                  <button
+                    key={p.id}
+                    onMouseDown={() => { setInputValue(p.title); submitSearch(p.title); setShowSuggest(false); }}
+                    className="w-full text-left px-4 py-3 flex items-center gap-3
+                               hover:bg-[var(--tn-accent-soft)] transition-colors"
+                  >
+                    <svg className="w-4 h-4 text-[var(--tn-fg-3)] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+                        d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    </svg>
+                    <span className="text-[14px] text-[var(--tn-fg-1)] font-body">
+                      {highlight(p.title, inputValue)}
+                    </span>
+                    <span className="ml-auto text-[12px] text-[var(--tn-fg-3)] font-body">{p.collection}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ── Tag pills ── */}
+        <div className="max-w-2xl mx-auto mt-4 flex gap-2 flex-wrap">
+          {FILTER_TAGS.map((tag) => (
+            <button
+              key={tag}
+              onClick={() => setActiveTag(tag)}
+              className={cn(
+                'px-3 py-1.5 text-[11px] font-medium font-body uppercase tracking-[0.1em]',
+                'border transition-all duration-fast rounded-button',
+                activeTag === tag
+                  ? 'bg-[var(--tn-fg-1)] text-white border-[var(--tn-fg-1)]'
+                  : 'border-[var(--tn-border-strong)] text-[var(--tn-fg-2)] hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]'
+              )}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Results area ─────────────────────────────────────────────────── */}
+      <div className="max-w-[1440px] mx-auto px-4 md:px-12 py-8">
+
+        {/* Toolbar: count + filters */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div>
+            {query ? (
+              <p className="font-display italic text-[22px] text-[var(--tn-fg-1)]">
+                {results.length > 0
+                  ? <>{results.length} kết quả cho &ldquo;<em>{query}</em>&rdquo;</>
+                  : <>Không có kết quả cho &ldquo;<em>{query}</em>&rdquo;</>
+                }
+              </p>
+            ) : (
+              <p className="font-display italic text-[22px] text-[var(--tn-fg-1)]">
+                {results.length} sản phẩm
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            {/* Price filter */}
+            <select
+              value={priceIdx}
+              onChange={(e) => setPriceIdx(Number(e.target.value))}
+              className="font-body text-[12px] text-[var(--tn-fg-1)] bg-[var(--tn-bg-surface)]
+                         border border-[var(--tn-border-strong)] px-3 py-2 rounded-button
+                         outline-none focus:border-[var(--tn-fg-1)] transition-colors cursor-pointer"
+              aria-label="Lọc theo giá"
+            >
+              {PRICE_RANGES.map((r, i) => (
+                <option key={r.label} value={i}>{r.label}</option>
+              ))}
+            </select>
+
+            {/* Sort */}
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortValue)}
+              className="font-body text-[12px] text-[var(--tn-fg-1)] bg-[var(--tn-bg-surface)]
+                         border border-[var(--tn-border-strong)] px-3 py-2 rounded-button
+                         outline-none focus:border-[var(--tn-fg-1)] transition-colors cursor-pointer"
+              aria-label="Sắp xếp"
+            >
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* ── Empty state ── */}
+        {results.length === 0 && (
+          <div className="py-24 text-center">
+            <svg
+              className="w-12 h-12 mx-auto text-[var(--tn-fg-3)] mb-4"
+              fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
+                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-3">
+              Không tìm thấy sản phẩm
+            </h2>
+            <p className="text-[14px] text-[var(--tn-fg-2)] mb-8 max-w-xs mx-auto">
+              Hãy thử từ khoá khác hoặc điều chỉnh bộ lọc của bạn.
+            </p>
+
+            {/* Popular searches */}
+            <div className="flex flex-wrap gap-2 justify-center">
+              {['Đầm midi', 'Áo sơ mi lụa', 'Vest công sở', 'Áo blazer'].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => { setInputValue(s); submitSearch(s); }}
+                  className="px-4 py-2 border border-[var(--tn-border-strong)]
+                             text-[12px] font-body text-[var(--tn-fg-2)]
+                             hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]
+                             transition-colors rounded-button"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── Product grid ── */}
+        {results.length > 0 && (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-10">
+            {results.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
+
+        {/* ── Popular when empty query ── */}
+        {!query && results.length === PRODUCTS.length && (
+          <div className="mt-16 pt-16 border-t border-[var(--tn-border)]">
+            <p className="text-eyebrow text-[var(--tn-fg-2)] mb-3">GỢI Ý PHỔ BIẾN</p>
+            <div className="flex flex-wrap gap-3">
+              {['Đầm công sở', 'Áo sơ mi lụa', 'Vest blazer', 'Phụ kiện', 'Sale', 'Mới về'].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => { setInputValue(s); submitSearch(s); }}
+                  className="px-5 py-2.5 border border-[var(--tn-border-strong)]
+                             font-body text-[13px] text-[var(--tn-fg-1)]
+                             hover:bg-[var(--tn-fg-1)] hover:text-white hover:border-[var(--tn-fg-1)]
+                             transition-all duration-fast rounded-button"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Page export — wraps SearchContent in Suspense (required by useSearchParams) ─
+export default function SearchPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <span className="font-display italic text-[22px] text-[var(--tn-fg-3)]">Đang tải…</span>
+      </div>
+    }>
+      <SearchContent />
+    </Suspense>
+  );
+}
